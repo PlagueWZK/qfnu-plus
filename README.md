@@ -14,16 +14,19 @@
 
 ### 环境要求
 
-- **JDK 25**（`C:\Dev\Java\jdk-25.0.2`）
+- **JDK 25**
 - Node.js ≥ 22.18
-- 本地需有 `qfnu-java-api` 源码（同级目录）
+- `qfnu-java-api` 已安装到本地 Maven 仓库（首次需从源码执行 `mvn install -DskipTests`）
 
-### 1. 安装 SDK
+### 1. 安装 SDK（首次）
 
 ```bash
-cd ../qfnu-java-api
+git clone https://github.com/PlagueWZK/qfnu-java-api.git
+cd qfnu-java-api
 mvn install -DskipTests
 ```
+
+SDK 安装到本地 Maven 仓库后，无需保留源码目录。
 
 ### 2. 启动后端
 
