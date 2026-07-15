@@ -24,7 +24,12 @@ async function request(url, options = {}) {
     headers['Authorization'] = `Bearer ${token}`
   }
 
-  const res = await fetch(url, { ...options, headers })
+  let res
+  try {
+    res = await fetch(url, { ...options, headers })
+  } catch {
+    throw new Error('服务器开小差了，请稍后再试')
+  }
 
   if (res.status === 401) {
     clearToken()
@@ -32,7 +37,13 @@ async function request(url, options = {}) {
     throw new Error('登录已过期，请重新登录')
   }
 
-  const json = await res.json()
+  let json
+  try {
+    json = await res.json()
+  } catch {
+    throw new Error('服务器开小差了，请稍后再试')
+  }
+
   if (json.code !== 200) {
     throw new Error(json.message || '请求失败')
   }

@@ -11,6 +11,7 @@ QFNU-Plus 是一个面向曲阜师范大学学生的教务助手 Web 应用。�
 ### 前置条件
 
 - `qfnu-java-api` 已安装到本地 Maven 仓库（`pom.xml` 依赖 `io.github.plaguewzk:qfnu-java-api:0.0.1-SNAPSHOT`）。
+> SDK开发文档路径:C:\Projects\QFNU-Java-API\docs\DEVELOPER_GUIDE.md
 
 ### 后端
 
