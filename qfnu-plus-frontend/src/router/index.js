@@ -1,7 +1,13 @@
 import { createRouter, createWebHashHistory } from 'vue-router'
 import { hasToken } from '../api/index.js'
 import LoginView from '../views/LoginView.vue'
+import HomeLayout from '../views/HomeLayout.vue'
 import HomeView from '../views/HomeView.vue'
+import NotificationView from '../views/NotificationView.vue'
+import CourseView from '../views/CourseView.vue'
+import ExamView from '../views/ExamView.vue'
+import GradeView from '../views/GradeView.vue'
+import EvaluationView from '../views/EvaluationView.vue'
 
 const routes = [
   {
@@ -11,9 +17,40 @@ const routes = [
   },
   {
     path: '/home',
-    name: 'Home',
-    component: HomeView,
+    component: HomeLayout,
     meta: { requiresAuth: true },
+    children: [
+      {
+        path: '',
+        name: 'Home',
+        component: HomeView,
+      },
+      {
+        path: 'notifications',
+        name: 'Notifications',
+        component: NotificationView,
+      },
+      {
+        path: 'courses',
+        name: 'Courses',
+        component: CourseView,
+      },
+      {
+        path: 'exams',
+        name: 'Exams',
+        component: ExamView,
+      },
+      {
+        path: 'grades',
+        name: 'Grades',
+        component: GradeView,
+      },
+      {
+        path: 'evaluations',
+        name: 'Evaluations',
+        component: EvaluationView,
+      },
+    ],
   },
   {
     path: '/:pathMatch(.*)*',

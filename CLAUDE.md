@@ -8,6 +8,10 @@ QFNU-Plus 是一个面向曲阜师范大学学生的教务助手 Web 应用。�
 
 ## 构建与运行
 
+> [!IMPORTANT]
+> 以下命令使用 **bash** 语法（`./mvnw`）。如果在 IDE 中点击运行，请确保终端是 **Git Bash**，而非 PowerShell。
+> PowerShell 中需将 `./` 替换为 `.\`（如 `.\mvnw compile`），或用 Git Bash 打开终端。
+
 ### 前置条件
 
 - `qfnu-java-api` 已安装到本地 Maven 仓库（`pom.xml` 依赖 `io.github.plaguewzk:qfnu-java-api:0.0.1-SNAPSHOT`）。

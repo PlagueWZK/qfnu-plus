@@ -1,242 +1,238 @@
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { get, post, clearToken } from '../api/index.js'
+import { get } from '../api/index.js'
+import { studentInfo as sharedInfo } from '../stores/student.js'
 
 const router = useRouter()
 const studentInfo = ref(null)
-const notifications = ref([])
 const loading = ref(true)
 const error = ref('')
 
-onMounted(async () => {
+const avatarChar = computed(() => studentInfo.value?.name?.charAt(0) ?? '')
+
+const modules = [
+  { key: 'notifications', icon: '📋', label: '通知公告', sub: '教务通知 · 最新动态', available: true },
+  { key: 'courses',      icon: '📅', label: '课表查询', sub: '本周课程 · 学期课表', available: true },
+  { key: 'exams',        icon: '📝', label: '考试查询', sub: '考试安排 · 座号信息', available: true },
+  { key: 'grades',       icon: '📊', label: '成绩查询', sub: 'GPA · 成绩报告',       available: true },
+  { key: 'evaluations',  icon: '⭐', label: '自动评教', sub: '一键评教 · 又快又准',   available: true },
+]
+
+onMounted(() => fetchData())
+
+async function fetchData() {
+  loading.value = true
+  error.value = ''
   try {
-    const [info, notif] = await Promise.all([
-      get('/api/v1/info/student'),
-      get('/api/v1/info/notifications'),
-    ])
+    const info = await get('/api/v1/info/student')
     studentInfo.value = info
-    notifications.value = notif
+    sharedInfo.value = info  // 写入共享 store
   } catch (e) {
     error.value = e.message
   } finally {
     loading.value = false
   }
-})
+}
 
-async function handleLogout() {
-  try {
-    await post('/api/v1/logout')
-  } catch {
-    // 即使后端登出失败也清掉本地 token
-  }
-  clearToken()
-  router.replace('/login')
+function goModule(key) {
+  router.push({ name: key.charAt(0).toUpperCase() + key.slice(1) })
 }
 </script>
 
 <template>
-  <div class="home-page">
-    <!-- 顶部栏 -->
-    <header class="topbar">
-      <h1>QFNU Plus</h1>
-      <button class="logout-btn" @click="handleLogout">退出登录</button>
-    </header>
+  <div>
+    <!-- loading -->
+    <div v-if="loading" class="state-box">
+      <div class="loader"></div>
+      <p>加载中…</p>
+    </div>
 
-    <main class="content">
-      <p v-if="loading" class="status">加载中…</p>
-      <p v-else-if="error" class="status error">{{ error }}</p>
-      <template v-else>
-        <!-- 学生信息卡片 -->
-        <section v-if="studentInfo" class="card info-card">
-          <h2>个人信息</h2>
-          <div class="info-grid">
-            <div class="info-item">
-              <span class="label">姓名</span>
-              <span class="value">{{ studentInfo.name }}</span>
-            </div>
-            <div class="info-item">
-              <span class="label">学号</span>
-              <span class="value">{{ studentInfo.studentId }}</span>
-            </div>
-            <div class="info-item">
-              <span class="label">学院</span>
-              <span class="value">{{ studentInfo.academy }}</span>
-            </div>
-            <div class="info-item">
-              <span class="label">专业</span>
-              <span class="value">{{ studentInfo.major }}</span>
-            </div>
-            <div class="info-item">
-              <span class="label">班级</span>
-              <span class="value">{{ studentInfo.className }}</span>
-            </div>
+    <!-- error -->
+    <div v-else-if="error" class="state-box">
+      <p class="state-error">{{ error }}</p>
+      <button class="btn-retry" @click="fetchData">重试</button>
+    </div>
+
+    <template v-else>
+      <!-- Student Info -->
+      <div class="card info-card">
+        <div class="info-header">
+          <div class="avatar">{{ avatarChar }}</div>
+          <div class="info-main">
+            <h2>{{ studentInfo?.name }}</h2>
+            <span class="info-id">{{ studentInfo?.studentId }}</span>
           </div>
-        </section>
+        </div>
+        <div class="info-divider"></div>
+        <div class="info-details">
+          <div class="detail"><span class="dl">学院</span><span class="dv">{{ studentInfo?.academy }}</span></div>
+          <div class="detail"><span class="dl">专业</span><span class="dv">{{ studentInfo?.major }}</span></div>
+          <div class="detail"><span class="dl">班级</span><span class="dv">{{ studentInfo?.className }}</span></div>
+        </div>
+      </div>
 
-        <!-- 通知列表 -->
-        <section class="card notif-card">
-          <h2>教务通知 <span class="count">{{ notifications.length }} 条</span></h2>
-          <div v-if="notifications.length === 0" class="empty">暂无通知</div>
-          <ul v-else class="notif-list">
-            <li v-for="n in notifications" :key="n.id" class="notif-item">
-              <h3>{{ n.title }}</h3>
-              <div class="meta">
-                <span>{{ n.publisher }}</span>
-                <span>{{ n.datetime }}</span>
-              </div>
-              <p v-if="n.html" class="notif-body" v-html="n.html"></p>
-            </li>
-          </ul>
-        </section>
-      </template>
-    </main>
+      <!-- Module Grid -->
+      <div class="module-grid">
+        <button
+          v-for="m in modules"
+          :key="m.key"
+          class="module-card"
+          @click="goModule(m.key)"
+        >
+          <span class="module-icon">{{ m.icon }}</span>
+          <span class="module-label">{{ m.label }}</span>
+          <span class="module-sub">{{ m.available ? m.sub : '即将开放' }}</span>
+          <span v-if="!m.available" class="module-badge">开发中</span>
+        </button>
+      </div>
+    </template>
   </div>
 </template>
 
 <style scoped>
-.home-page {
-  min-height: 100vh;
-  background: #f1f5f9;
-}
-
-.topbar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 16px 32px;
-  background: #fff;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
-}
-
-.topbar h1 {
-  font-size: 20px;
-  color: #1e293b;
-  margin: 0;
-}
-
-.logout-btn {
-  padding: 8px 20px;
-  background: transparent;
-  color: #64748b;
-  border: 1px solid #e2e8f0;
-  border-radius: 6px;
-  font-size: 14px;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.logout-btn:hover {
-  color: #ef4444;
-  border-color: #ef4444;
-}
-
-.content {
-  max-width: 860px;
-  margin: 24px auto;
-  padding: 0 16px;
-}
-
-.status {
-  text-align: center;
-  color: #94a3b8;
-  padding: 48px 0;
-}
-
-.status.error {
-  color: #ef4444;
-}
-
-.card {
-  background: #fff;
-  border-radius: 10px;
-  padding: 24px 28px;
-  margin-bottom: 20px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
-}
-
-.card h2 {
-  font-size: 17px;
-  color: #1e293b;
-  margin: 0 0 20px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid #f1f5f9;
-}
-
-.count {
-  font-size: 13px;
-  color: #94a3b8;
-  font-weight: 400;
-}
-
-.info-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 16px;
-}
-
-.info-item {
+/* ── state ── */
+.state-box {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-}
-
-.info-item .label {
-  font-size: 12px;
-  color: #94a3b8;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-}
-
-.info-item .value {
-  font-size: 15px;
-  color: #334155;
-  font-weight: 500;
-}
-
-.empty {
-  color: #94a3b8;
-  text-align: center;
-  padding: 24px 0;
-}
-
-.notif-list {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
-
-.notif-item {
-  padding: 16px 0;
-  border-bottom: 1px solid #f1f5f9;
-}
-
-.notif-item:last-child {
-  border-bottom: none;
-}
-
-.notif-item h3 {
-  font-size: 15px;
-  color: #1e293b;
-  margin: 0 0 6px;
-  font-weight: 500;
-}
-
-.meta {
-  display: flex;
+  align-items: center;
   gap: 16px;
-  font-size: 13px;
-  color: #94a3b8;
-  margin-bottom: 10px;
+  padding: 64px 0;
+  color: var(--ink-muted);
+  font-size: 15px;
 }
 
-.notif-body {
+.state-error {
+  color: var(--seal);
   font-size: 14px;
-  color: #475569;
+  text-align: center;
+  max-width: 280px;
   line-height: 1.6;
 }
 
-.notif-body :deep(p) {
-  margin: 0;
+.btn-retry {
+  padding: 8px 24px;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.btn-retry:hover { background: var(--paper); }
+
+.loader {
+  width: 24px; height: 24px;
+  border: 2px solid var(--border);
+  border-top-color: var(--ink-muted);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── card ── */
+.card {
+  background: var(--surface);
+  border-radius: var(--radius-md);
+  padding: 20px;
+  margin-bottom: 20px;
+  box-shadow: var(--card-shadow);
+  border: 1px solid var(--border);
+}
+
+/* ── info ── */
+.info-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.avatar {
+  width: 48px; height: 48px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 20px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.info-main h2 {
+  font-size: 18px; font-weight: 600; color: var(--ink); line-height: 1.3;
+}
+
+.info-id {
+  font-size: 13px; color: var(--ink-muted); letter-spacing: 0.5px;
+}
+
+.info-divider {
+  height: 1px; background: var(--border); margin: 16px 0;
+}
+
+.info-details {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 12px;
+}
+
+.detail { display: flex; flex-direction: column; gap: 2px; }
+.dl { font-size: 12px; color: var(--ink-muted); letter-spacing: 1px; }
+.dv { font-size: 14px; color: var(--ink); font-weight: 500; }
+
+/* ── module grid ── */
+.module-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.module-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 20px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  text-align: left;
+  position: relative;
+  transition: transform 0.15s, box-shadow 0.15s;
+  box-shadow: var(--card-shadow);
+  font-family: inherit;
+}
+.module-card:active { transform: scale(0.97); }
+
+.module-icon { font-size: 28px; line-height: 1; }
+
+.module-label {
+  font-size: 15px; font-weight: 600; color: var(--ink);
+}
+
+.module-sub {
+  font-size: 12px; color: var(--ink-muted); line-height: 1.4;
+}
+
+.module-badge {
+  position: absolute;
+  top: 10px; right: 10px;
+  font-size: 11px;
+  color: var(--ink-muted);
+  background: var(--paper);
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+}
+
+/* ── desktop ── */
+@media (min-width: 640px) {
+  .card { padding: 24px; margin-bottom: 24px; }
+  .avatar { width: 56px; height: 56px; font-size: 22px; }
+  .module-grid { grid-template-columns: repeat(3, 1fr); gap: 16px; }
 }
 </style>

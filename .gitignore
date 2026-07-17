@@ -1,4 +1,5 @@
-# 根级 IDE 文件（.idea/ 目录内部由 .idea/.gitignore 精细控制，不能全量忽略）
+# 根级 IDE 文件
+.idea/
 *.iml
 *.iws
 *.ipr
